@@ -163,6 +163,7 @@ async function onAuthForm(form) {
   try {
     if (kind === 'signin') {
       if (!email || !val('a-pass')) return bad('Enter your email and password.');
+      if (!/^\S+@\S+\.\S+$/.test(email)) return bad('Enter your email address (like name@gmail.com), not your name. New here? Tap Create an account.');
       a.busy = true; render(true);
       const d = await SB.signIn(email, val('a-pass'), !!vals['a-remember']);
       SB.user = d.user; a.busy = false; return afterLogin();
