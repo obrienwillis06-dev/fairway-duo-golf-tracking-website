@@ -5,7 +5,11 @@ let ui = { tab: 'home', sub: null, q: '', state: '', hf: { course: '', year: '' 
 let stale = false, lastKey = '', chartRO = null, modalFn = null;
 const view = () => $('#view');
 
-function viewName() { const t = ui.sub && ui.sub.t; if (t === 'setup') return 'play'; return t || ui.tab; }
+function viewName() {
+  if (Backend.mode === 'unconfigured') return 'setupNeeded';
+  if (ui.auth) return 'auth';
+  const t = ui.sub && ui.sub.t; if (t === 'setup') return 'play'; return t || ui.tab;
+}
 function focusBusy() { const a = document.activeElement; return a && view().contains(a) && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName); }
 function render(force) {
   renderTop();
@@ -19,13 +23,15 @@ function render(force) {
   const key = v + '|' + (ui.sub && ui.sub.id || '') + '|' + (ui.sub && ui.sub.i != null ? ui.sub.i : '');
   if (key !== lastKey) { if (lastKey) scrollTo(0, 0); lastKey = key; }
   document.querySelectorAll('.nav a').forEach(a => a.classList.toggle('on', a.dataset.tab === ui.tab));
+  document.body.classList.toggle('noapp', v === 'auth' || v === 'setupNeeded');
   LS.set('fd.ui', { tab: ui.tab, sub: ui.sub && (ui.sub.t === 'score' || ui.sub.t === 'round' || ui.sub.t === 'course') ? ui.sub : null, sf: ui.sf, hf: ui.hf });
 }
 function renderTop() {
-  const st = Store.status();
+  const st = Backend.mode === 'unconfigured' ? { cls: 'offline', text: 'Not set up' } : ui.auth ? { cls: navigator.onLine === false ? 'offline' : '', text: navigator.onLine === false ? 'Offline' : 'Signed out' } : Store.status();
   const el = $('#sync'); el.className = 'sync ' + st.cls; el.querySelector('span').textContent = st.text;
   let msg = '';
-  if (Store.st.db === 'none') msg = 'Not connected to the shared database (you may be signed out of Claude). Anything you enter stays on this phone and syncs when you open the page signed in.';
+  if (ui.auth || Backend.mode === 'unconfigured') msg = '';
+  else if (Store.st.db === 'none') msg = Backend.mode === 'supabase' ? 'Not connected to the database. Anything you enter stays on this phone and syncs when the connection returns.' : 'Not connected to the shared database (you may be signed out of Claude). Anything you enter stays on this phone and syncs when you open the page signed in.';
   else if (Store.st.error) msg = Store.st.error;
   else if (Store.st.slow) msg = "Can't reach the database yet. Showing the copy saved on this phone; new scores will sync when the connection returns.";
   const b = $('#banner'); b.hidden = !msg; b.textContent = msg;
@@ -56,17 +62,26 @@ const ACT = {
   modalOk() { const f = modalFn; closeModal(); if (f) f(); },
   newRound() { go('play', { t: 'setup', draft: newSetupDraft() }); },
   toTabRoot() { ui.sub = null; render(true); },
-  openSettings() { const s = settings(); ui.sub = { t: 'settings', draft: clone({ players: s.players.length ? s.players : [{ id: uid(), name: '', role: 'Father' }, { id: uid(), name: '', role: 'Son' }], minDrives18: s.minDrives18, minDrives9: s.minDrives9, hcp: s.hcp }) }; render(true); },
+  openSettings() {
+    if (ui.auth || Backend.mode === 'unconfigured') return;
+    const s = settings();
+    const starter = Backend.mode === 'supabase' ? [] : [{ id: uid(), name: '', role: 'Father' }, { id: uid(), name: '', role: 'Son' }];
+    ui.sub = { t: 'settings', draft: clone({ players: s.players.length ? s.players : starter, minDrives18: s.minDrives18, minDrives9: s.minDrives9, hcp: s.hcp }) };
+    ui.prof = null; ui.profErr = '';
+    if (Backend.mode === 'supabase') loadTeamInfo();
+    render(true);
+  },
   closeSettings() { ui.sub = null; render(true); },
-  addPlayer() { ui.sub.draft.players.push({ id: uid(), name: '', role: 'Guest' }); render(true); },
-  removePlayer(el) { ui.sub.draft.players.splice(+el.dataset.v, 1); render(true); },
+  addPlayer() { ui.sub.dirty = true; ui.sub.draft.players.push({ id: uid(), name: '', role: 'Guest' }); render(true); },
+  removePlayer(el) { ui.sub.dirty = true; ui.sub.draft.players.splice(+el.dataset.v, 1); render(true); },
   saveSettings() {
     const d = ui.sub.draft;
     if (d.players.some(p => !p.name.trim())) { ui.sub.err = 'Give every player a name, or remove the empty row.'; return render(true); }
     if (d.players.filter(p => p.role === 'Father').length > 1 || d.players.filter(p => p.role === 'Son').length > 1) { ui.sub.err = 'Only one player can be Father and one can be Son. Use Guest for anyone else.'; return render(true); }
     const num = (v, def) => v === '' || isNaN(+v) ? def : +v;
     const h = d.hcp;
-    Store.set('settings/app', { players: d.players.map(p => ({ id: p.id, name: p.name.trim(), role: p.role })), minDrives18: num(d.minDrives18, 6), minDrives9: num(d.minDrives9, 3),
+    const cur = Store.state.settings || {};
+    Store.set('settings/app', { ...cur, players: d.players.map(p => ({ id: p.id, name: p.name.trim(), role: p.role, ...(p.userId ? { userId: p.userId } : {}) })), minDrives18: num(d.minDrives18, 6), minDrives9: num(d.minDrives9, 3),
       hcp: { aType: h.aType, method: h.method, divisor: num(h.divisor, 4), low: num(h.low, 35), high: num(h.high, 15), rounding: h.rounding, cap: h.cap === '' || h.cap == null ? '' : num(h.cap, ''), halve: !!h.halve, apply93: h.apply93 !== false }, updatedAt: Date.now() });
     ui.sub = null; toast('Settings saved'); render(true);
   },
@@ -106,13 +121,14 @@ const ACT = {
     if (err) { ui.sub.err = err; return render(true); }
     const n = v => v === '' || v == null ? null : +v;
     const old = getCourse(d.id);
-    const doc = { id: d.id, name: d.name.trim(), location: d.location.trim(), state: d.state, holes: d.holes, source: (d.source || '').trim(),
+    const doc = { id: d.id, ...(d.dirId ? { dirId: d.dirId } : {}), name: d.name.trim(), location: d.location.trim(), state: d.state, holes: d.holes, source: (d.source || '').trim(),
       tees: d.tees.map(t => ({ id: t.id || uid(), name: (t.name || '').trim(), colour: t.colour, cr: n(t.cr), slope: n(t.slope), holes: t.holes.map(h => ({ par: +h.par, m: n(h.m), si: n(h.si) })) })),
       createdAt: old && old.createdAt || Date.now(), updatedAt: Date.now() };
     Store.set('courses/' + d.id, doc);
     toast('Course saved');
     const ret = ui.sub.ret;
-    if (ret && ret.tab === 'play') { const sd = (ret.sub && ret.sub.draft) || newSetupDraft(); sd.courseId = d.id; sd.teeId = doc.tees[0].id; sd.part = 'all'; go('play', { t: 'setup', draft: sd }); }
+    if (ret && ret.sub && (ret.sub.t === 'setup' || ret.sub.t === 'past')) { const sd = ret.sub.draft; sd.courseId = d.id; sd.dirId = ''; sd.teeId = doc.tees[0].id; sd.part = 'all'; ret.sub.err = ''; go(ret.tab, ret.sub); }
+    else if (ret && ret.tab === 'play') { const sd = newSetupDraft(); sd.courseId = d.id; sd.teeId = doc.tees[0].id; go('play', { t: 'setup', draft: sd }); }
     else { ui.sub = { t: 'course', id: d.id, tee: 0 }; render(true); }
   },
   deleteCourse(el) {
@@ -189,8 +205,45 @@ const ACT = {
   cmpMode() { ui.cmpMode = !ui.cmpMode; ui.cmp = []; render(true); },
   cmpPick(el) { const id = el.dataset.id; ui.cmp = ui.cmp.includes(id) ? ui.cmp.filter(x => x !== id) : [...ui.cmp, id].slice(-2); render(true); },
   doCompare() { if (ui.cmp.length !== 2) return; const [a, b] = ui.cmp.map(getRound).sort((x, y) => (x.date || '').localeCompare(y.date || '')); ui.cmpMode = false; ui.cmp = []; ui.sub = { t: 'compare', a: a.id, b: b.id }; render(true); },
-  compareFrom(el) { ui.cmpMode = true; ui.cmp = [el.dataset.id]; go('history'); }
+  compareFrom(el) { ui.cmpMode = true; ui.cmp = [el.dataset.id]; go('history'); },
+
+  /* courses: favourites and directory */
+  toggleFav(el) { const id = el.dataset.id, f = favourites(); saveSettingsPatch({ favourites: f.includes(id) ? f.filter(x => x !== id) : [...f, id] }); render(true); },
+  openDir(el) { ui.sub = { t: 'dirCourse', id: el.dataset.dir, tee: 0 }; render(true); },
+  saveDir(el) {
+    const dd = Dir.get(el.dataset.dir); if (!dd) return;
+    if (dd.tees && dd.tees.length) { const doc = dirToCourseDoc(dd); Store.set('courses/' + doc.id, doc); toast('Saved to your courses'); ui.sub = { t: 'course', id: doc.id, tee: 0 }; return render(true); }
+    ui.sub = { t: 'courseEdit', ret: { tab: 'courses', sub: null }, draft: dirDraft(dd) }; render(true);
+  },
+  hideInstall() { LS.set('fd.installHidden', true); render(true); },
+  statsFmt(el) { ui.sf = { ...ui.sf, fmt: el.dataset.v, course: '' }; render(true); },
+  editGrid(el) {
+    const r = getRound(el.dataset.id); if (!r) return;
+    const rows = r.players.map(p => ({ key: p.id, label: p.name })), vals = {}, putts = {};
+    rows.forEach(row => { const d = (r.indiv || {})[row.key] || {}; vals[row.key] = {}; putts[row.key] = {}; r.holeInfo.forEach(h => { const v = d.holes && d.holes['h' + h.n], pt = d.putts && d.putts['h' + h.n]; if (v != null) vals[row.key][h.n] = String(v); if (pt != null) putts[row.key][h.n] = String(pt); }); });
+    ui.sub = { t: 'grid', back: { t: 'round', id: r.id }, grid: { base: clone(r), rows, vals, putts, scan: null, map: {} } }; render(true);
+  },
+  showImport() { ui.sub.importOpen = !ui.sub.importOpen; ui.sub.importMsg = ''; render(true); },
+  doImport() {
+    const sub = ui.sub, txt = ($('#importText') || {}).value || '';
+    const ok = id => /^[A-Za-z0-9_.~:@+-]{1,120}$/.test(id);
+    let j; try { j = JSON.parse(txt); } catch { sub.importMsg = "That isn't backup text. Copy it again with Copy backup."; sub.importErr = true; return render(true); }
+    if (!j || typeof j !== 'object' || (!j.courses && !j.rounds)) { sub.importMsg = 'No courses or rounds found in that text.'; sub.importErr = true; return render(true); }
+    let nc = 0, nr = 0;
+    for (const [id, c] of Object.entries(j.courses || {})) if (ok(id) && c && typeof c === 'object' && Array.isArray(c.tees)) { Store.set('courses/' + id, { ...c, id }); nc++; }
+    for (const [id, r] of Object.entries(j.rounds || {})) if (ok(id) && r && typeof r === 'object' && (r.holeInfo || r.holesN)) { Store.set('rounds/' + id, { ...r, id }); nr++; }
+    if (j.settings && Array.isArray(j.settings.players)) {
+      const cur = clone(Store.state.settings) || { players: [] };
+      const have = new Set((cur.players || []).map(p => p.id));
+      const players = [...(cur.players || []), ...j.settings.players.filter(p => p && ok(p.id) && !have.has(p.id)).map(p => ({ id: p.id, name: String(p.name || 'Player'), role: ['Father', 'Son'].includes(p.role) && !(cur.players || []).some(q => q.role === p.role) ? p.role : 'Guest' }))];
+      Store.set('settings/app', { ...j.settings, ...cur, players, favourites: [...new Set([...(cur.favourites || []), ...(j.settings.favourites || [])])], updatedAt: Date.now() });
+    }
+    sub.importMsg = `Imported ${nr} round${nr === 1 ? '' : 's'} and ${nc} course${nc === 1 ? '' : 's'}. They sync to your partner's phone automatically.`; sub.importErr = false;
+    const s = settings(); sub.draft.players = clone(s.players);
+    render(true);
+  }
 };
+Object.assign(ACT, AUTH_ACT, PAST_ACT);
 
 /* hole notes and round fields save as you type (coalesced into one write per pause) */
 const INPUT = {
@@ -198,13 +251,18 @@ const INPUT = {
   holeNote(el) { const { r, h, x } = curHole(); if (!r) return; x.note = el.value; writeHole(r, h.n, x, 900); },
   roundNotes(el) { Store.update('rounds/' + ui.sub.id, { notes: el.value, updatedAt: Date.now() }, 900); },
   roundHcp(el) { const v = el.value.trim(); Store.update('rounds/' + ui.sub.id, { handicap: v === '' || isNaN(+v) ? { enabled: false, team: null } : { enabled: true, team: +v, manual: true }, updatedAt: Date.now() }, 900); },
-  roundDate(el) { if (el.value) Store.update('rounds/' + ui.sub.id, { date: el.value, updatedAt: Date.now() }, 300); }
+  roundDate(el) { if (el.value && el.value <= todayStr()) Store.update('rounds/' + ui.sub.id, { date: el.value, updatedAt: Date.now() }, 300); },
+  pickerQuery(el) { ui.picker.q = el.value; refreshPicker(); },
+  quickField(el) { const v = el.value.trim(); if (v !== '' && (isNaN(+v) || +v < 1 || +v > 250)) return; Store.update('rounds/' + ui.sub.id, { quick: { [el.dataset.f]: v === '' ? null : +v }, updatedAt: Date.now() }, 900); },
+  indivGross(el) { const v = el.value.trim(); if (v !== '' && (isNaN(+v) || +v < 1 || +v > 250)) return; Store.update('rounds/' + ui.sub.id, { indiv: { [el.dataset.pid]: { gross: v === '' ? null : +v } }, updatedAt: Date.now() }, 900); },
+  parTotal(el) { const v = el.value.trim(); if (v !== '' && (isNaN(+v) || +v < 27 || +v > 108)) return; Store.update('rounds/' + ui.sub.id, { parTotal: v === '' ? null : +v, updatedAt: Date.now() }, 900); }
 };
 
 function onBind(el, isChange) {
   const d = ui.sub && ui.sub.draft; if (!d) return;
   const path = el.dataset.bind;
   const val = el.type === 'checkbox' ? el.checked : el.value;
+  if (ui.sub.t === 'settings') ui.sub.dirty = true;
   setPath(d, path, val);
   if (ui.sub.t === 'setup' && path === 'courseId' && isChange) { const c = getCourse(val); d.teeId = c && c.tees[0] ? c.tees[0].id : ''; d.part = 'all'; }
   if (ui.sub.t === 'setup' && (path === 'p1' || path === 'p2' || path === 'part')) d.min = {};
@@ -234,23 +292,38 @@ function boot(saved) {
   addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.includes(t) && t !== ui.tab) { ui.tab = t; ui.sub = null; render(true); } });
   document.addEventListener('input', e => {
     const el = e.target;
+    if (el.dataset.grid || el.dataset.gridp) {
+      const g = ui.sub && ui.sub.grid; if (!g) return;
+      const [key, n] = (el.dataset.grid || el.dataset.gridp).split(':');
+      (el.dataset.grid ? g.vals : g.putts)[key][n] = el.value;
+      const t = $('#gt-' + CSS.escape(key)); if (t && el.dataset.grid) t.textContent = g.base.holeInfo.reduce((s, h) => s + (+g.vals[key][h.n] || 0), 0) || '–';
+      return;
+    }
     if (el.dataset.input && INPUT[el.dataset.input] && el.type !== 'date') INPUT[el.dataset.input](el);
     else if (el.dataset.bind && el.tagName !== 'SELECT' && el.type !== 'checkbox') onBind(el, false);
   });
   document.addEventListener('change', e => {
     const el = e.target;
+    if (el.dataset.scan) return onScanFile(el);
+    if (el.dataset.scanmap != null) { const g = ui.sub.grid; g.map[el.dataset.scanmap] = el.value; applyScan(g); return render(true); }
     if (el.dataset.input === 'roundDate') INPUT.roundDate(el);
     else if (el.dataset.bind) onBind(el, true);
     else if (el.dataset.hf != null) { ui.hf[el.dataset.hf] = el.value; render(true); }
     else if (el.dataset.sf != null) { ui.sf[el.dataset.sf] = el.value; render(true); }
   });
+  document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (f) { e.preventDefault(); onAuthForm(f); } });
   document.addEventListener('focusout', () => { if (stale) setTimeout(() => { if (stale && !focusBusy()) render(); }, 700); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#modal').innerHTML) closeModal(); });
   window.claude?.hot?.snapshot?.(() => ({ ui }));
 
   Store.on(() => render());
-  render(true);
-  Store.connect();
+  if (Backend.mode === 'artifact') { Store.init(''); render(true); Store.connect(() => claude.use('db')); }
+  else if (Backend.mode === 'supabase') { bootSupabase(); registerSW(); }
+  else { render(true); registerSW(); }
+}
+function registerSW() {
+  if (!('serviceWorker' in navigator) || !/^https:|^http:\/\/(localhost|127\.0\.0\.1)/.test(location.href)) return;
+  navigator.serviceWorker.register('sw.js').catch(() => { });
 }
 {
   const h = window.claude?.hot;

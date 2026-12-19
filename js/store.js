@@ -22,13 +22,24 @@ function deepMerge(base, patch) {
 
 const Store = {
   db: null,
-  server: LS.get('fd.cache', { courses: {}, rounds: {}, settings: null }),
-  queue: LS.get('fd.queue', []),
+  ns: '',
+  readOnlyMsg: 'This account can view but not save. Ask the owner to share the page with you as Contributor or Editor.',
+  server: { courses: {}, rounds: {}, settings: null },
+  queue: [],
   state: { courses: {}, rounds: {}, settings: null },
   st: { db: 'connecting', online: navigator.onLine !== false, flushing: false, readOnly: false, error: '', loaded: { courses: false, rounds: false, settings: false }, slow: false },
   subs: new Set(),
   _flushTimer: null, _retryTimer: null,
 
+  /* ns '' keeps the original keys (claude.ai page); a Supabase team gets its own keys so
+     two accounts on one phone never see each other's cached data. */
+  key(k) { return this.ns ? `fd.${this.ns}.${k}` : `fd.${k}`; },
+  init(ns = '') {
+    this.ns = ns;
+    this.server = LS.get(this.key('cache'), { courses: {}, rounds: {}, settings: null });
+    this.queue = LS.get(this.key('queue'), []);
+    this.recompute();
+  },
   on(fn) { this.subs.add(fn); },
   emit() { for (const f of this.subs) try { f(); } catch (e) { console.error(e); } },
 
@@ -53,8 +64,8 @@ const Store = {
     else if (op.op === 'update') { if (s[col][id]) s[col][id] = deepMerge(s[col][id], op.data); }
     else delete s[col][id];
   },
-  saveQueue() { LS.set('fd.queue', this.queue.map(({ inflight, ...o }) => o)); },
-  saveCache() { LS.set('fd.cache', this.server); },
+  saveQueue() { LS.set(this.key('queue'), this.queue.map(({ inflight, ...o }) => o)); },
+  saveCache() { LS.set(this.key('cache'), this.server); },
 
   /* Public write API */
   set(path, data) { this.push({ op: 'set', path, data: clone(data) }); },
@@ -101,10 +112,10 @@ const Store = {
             let exists = true;
             try { exists = (await this.timeout(this.db.doc(op.path).get(), 10000)).exists; } catch { }
             if (!exists) { this.queue.shift(); this.saveQueue(); continue; }
-            this.st.readOnly = true; this.st.error = 'This account can view but not save. Ask the owner to share the page with you as Contributor or Editor.';
+            this.st.readOnly = true; this.st.error = this.readOnlyMsg;
             break;
           }
-          if (code === 'invalid_argument') { this.st.readOnly = true; this.st.error = 'This account can view but not save. Ask the owner to share the page with you as Contributor or Editor.'; break; }
+          if (code === 'invalid_argument') { this.st.readOnly = true; this.st.error = this.readOnlyMsg; break; }
           if (code === 'quota_exceeded') { this.st.error = 'The database is full: ' + (e.message || '') + ' Delete old rounds to make room.'; break; }
           this.st.online = false;
           clearTimeout(this._retryTimer);
@@ -123,15 +134,15 @@ const Store = {
     }
   },
 
-  async connect() {
+  async connect(getDb) {
     this.recompute();
     addEventListener('online', () => { this.st.online = true; this.emit(); this.flush(); });
     addEventListener('offline', () => { this.st.online = false; this.emit(); });
     setInterval(() => { if (this.queue.length && !this.st.flushing) this.flush(); }, 20000);
     let db = null;
-    try { db = await (window.claude && window.claude.use ? window.claude.use('db') : null); } catch { db = null; }
+    try { db = await getDb(); } catch { db = null; }
     if (!db) { this.st.db = 'none'; this.emit(); return; }
-    this.db = db; this.st.db = 'ok';
+    this.db = db; this.st.db = 'ok'; this.emit();
     const slow = setTimeout(() => { if (!this.st.loaded.rounds) { this.st.slow = true; this.emit(); } }, 10000);
     const onCol = (name) => (snap) => {
       const m = {};
@@ -155,6 +166,7 @@ const Store = {
     const st = this.st, n = this.queue.length;
     if (st.readOnly) return { cls: 'offline', text: 'View only' };
     if (st.db === 'none') return { cls: 'offline', text: n ? `On this phone · ${n} to sync` : 'Not connected' };
+    if (navigator.onLine === false) return { cls: 'offline', text: n ? `Offline · ${n} waiting` : 'Offline' };
     if (st.db === 'connecting') return { cls: 'saving', text: 'Connecting' };
     if (n && (!st.online || navigator.onLine === false)) return { cls: 'offline', text: `Offline · ${n} waiting` };
     if (n) return { cls: 'saving', text: 'Saving' };
