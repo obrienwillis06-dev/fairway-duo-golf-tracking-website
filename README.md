@@ -24,7 +24,9 @@ Both save every change on the phone first and sync when there's a connection.
 2. Open **SQL Editor → New query**, paste the whole of
    [`supabase/migrations/20261219000000_fairway_duo.sql`](supabase/migrations/20261219000000_fairway_duo.sql)
    and click **Run**. It creates the tables, the row-level security rules (each person only sees
-   their own team's data) and turns on live sync.
+   their own team's data) and turns on live sync. Then do the same with
+   [`supabase/migrations/20261219000100_grants.sql`](supabase/migrations/20261219000100_grants.sql),
+   which lets signed-in users reach those tables (newer Supabase projects don't allow it automatically).
 3. **Authentication → Sign In / Providers → Email**: keep Email enabled and **Confirm email** on.
    Set the minimum password length to 8.
 4. **Authentication → URL Configuration**:

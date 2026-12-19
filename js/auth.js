@@ -252,9 +252,15 @@ async function afterLogin() {
   // No signal: open the team from this phone's copy straight away; everything syncs when the connection returns.
   if (navigator.onLine === false && last && last.userId === SB.user.id) { SB.profile = LS.get('fd.sb.profile.' + SB.user.id, null); return openTeam(last.teamId); }
   try { await withTimeout(SB.loadProfile(), 8000); } catch { SB.profile = LS.get('fd.sb.profile.' + SB.user.id, null); }
-  let teams = null;
-  try { teams = await withTimeout(SB.myTeams(), 8000); } catch { teams = null; }
-  if (!teams) { if (last && last.userId === SB.user.id) return openTeam(last.teamId); ui.auth = { screen: 'signin', err: "Couldn't reach the server. Check your connection." }; return render(true); }
+  let teams = null, teamErr = null;
+  try { teams = await withTimeout(SB.myTeams(), 8000); } catch (e) { teams = null; teamErr = e; }
+  if (!teams) {
+    if (last && last.userId === SB.user.id) return openTeam(last.teamId);
+    const m = teamErr && (teamErr.message || '') + (teamErr.code ? ' (' + teamErr.code + ')' : '');
+    const offline = navigator.onLine === false || !teamErr || /timeout|fetch|network|load failed/i.test(m || '');
+    ui.auth = { screen: 'signin', err: offline ? "Couldn't reach the server. Check your connection." : 'Signed in, but the database refused the request: ' + m + '. If this mentions permission, run supabase/migrations/20261219000100_grants.sql in Supabase.' };
+    return render(true);
+  }
   const code = LS.get('fd.invite', '');
   if (code) {
     try { const t = await SB.acceptInvite(code); LS.set('fd.invite', null); return openTeam(t); }

@@ -1,7 +1,7 @@
 /* Fairway Duo service worker: keeps the app itself available offline.
    Scores are kept by the app's own save queue and synced when the connection returns;
    requests to the database are never cached here. Bump VERSION when you publish changes. */
-const VERSION = 'fd-v4-2026-12-19';
+const VERSION = 'fd-v5-2026-12-19';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'css/app.css',
   'js/store.js', 'js/calc.js', 'js/ui.js', 'js/views.js', 'js/config.js', 'js/backend.js', 'js/auth.js', 'js/past.js', 'js/app.js',
   'vendor/supabase.js', 'data/au-courses.json', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'];
