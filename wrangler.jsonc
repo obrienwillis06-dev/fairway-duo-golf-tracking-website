@@ -1,0 +1,10 @@
+// Cloudflare Workers settings: serves this folder as a static website.
+// The app needs no server code; the database is Supabase (see README.md).
+{
+  "name": "fairway-duo",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./",
+    "not_found_handling": "404-page"
+  }
+}
