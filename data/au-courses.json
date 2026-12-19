@@ -1,1 +1,398 @@
-{"meta":{"note":""},"courses":[]}
+{
+ "meta": {
+  "note": "The directory lists only courses checked against a club or Golf NSW source: it does not yet cover every Australian course.",
+  "updated": "2026-12-19",
+  "verifiedScorecards": 1,
+  "count": 10
+ },
+ "courses": [
+  {
+   "id": "nsw-nowra-gc",
+   "name": "Nowra Golf Club",
+   "town": "North Nowra",
+   "state": "NSW",
+   "region": "Shoalhaven",
+   "holes": 18,
+   "type": "Private",
+   "tees": [
+    {
+     "name": "Blue",
+     "colour": "Blue",
+     "cr": null,
+     "slope": null,
+     "holes": [
+      {
+       "par": 4,
+       "m": 330,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 303,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 295,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 141,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 337,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 361,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 302,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 101,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 331,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 307,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 310,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 170,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 289,
+       "si": null
+      },
+      {
+       "par": 5,
+       "m": 495,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 408,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 153,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 202,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 331,
+       "si": null
+      }
+     ]
+    },
+    {
+     "name": "Red",
+     "colour": "Red",
+     "cr": null,
+     "slope": null,
+     "holes": [
+      {
+       "par": 4,
+       "m": 327,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 303,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 295,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 131,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 336,
+       "si": null
+      },
+      {
+       "par": 5,
+       "m": 361,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 300,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 101,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 331,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 301,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 310,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 167,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 281,
+       "si": null
+      },
+      {
+       "par": 5,
+       "m": 422,
+       "si": null
+      },
+      {
+       "par": 5,
+       "m": 406,
+       "si": null
+      },
+      {
+       "par": 3,
+       "m": 147,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 200,
+       "si": null
+      },
+      {
+       "par": 4,
+       "m": 331,
+       "si": null
+      }
+     ]
+    }
+   ],
+   "source": {
+    "name": "Nowra Golf Club official club brochure 2026",
+    "url": "https://www.itsmyclub.com.au/wp-content/uploads/2026/04/NOWRA-2026-210x210_v05_LR.pdf",
+    "retrieved": "2026-12-19",
+    "note": "Pars and metres for every hole; totals match the club's stated par 68 / 5,166 m (blue) and par 71 / 5,050 m (red). Stroke index and ratings are not published there, so add them from the club scorecard"
+   }
+  },
+  {
+   "id": "nsw-moss-vale-gc",
+   "name": "Moss Vale Golf Club",
+   "town": "Moss Vale",
+   "state": "NSW",
+   "region": "Southern Highlands",
+   "holes": 18,
+   "type": "Private",
+   "summary": [
+    {
+     "tee": "Blue",
+     "par": 71,
+     "metres": 5805
+    },
+    {
+     "tee": "Red",
+     "par": 73,
+     "metres": 5300
+    }
+   ],
+   "source": {
+    "name": "Moss Vale Golf Club website",
+    "url": "https://www.mossvalegolfclub.com.au/cms/golf",
+    "retrieved": "2026-12-19",
+    "note": "Course totals only; hole-by-hole details are not published there"
+   }
+  },
+  {
+   "id": "nsw-mount-broughton-gcc",
+   "name": "Mount Broughton Golf & Country Club",
+   "town": "Sutton Forest",
+   "state": "NSW",
+   "region": "Southern Highlands",
+   "holes": 18,
+   "type": "Private",
+   "summary": [
+    {
+     "tee": "Course",
+     "par": 72,
+     "metres": null
+    }
+   ],
+   "source": {
+    "name": "Mount Broughton Golf & Country Club website",
+    "url": "https://mtbroughton.com.au/the-layout-2",
+    "retrieved": "2026-12-19",
+    "note": "Par only; hole-by-hole details are not published there"
+   }
+  },
+  {
+   "id": "nsw-kiama-gc",
+   "name": "Kiama Golf Club",
+   "town": "Kiama Downs",
+   "state": "NSW",
+   "region": "Illawarra",
+   "holes": 18,
+   "type": "Private",
+   "summary": [
+    {
+     "tee": "Course",
+     "par": 66,
+     "metres": null
+    }
+   ],
+   "source": {
+    "name": "Kiama Golf Club website",
+    "url": "https://www.kiamagolfclub.com.au/golf/course-information",
+    "retrieved": "2026-12-19",
+    "note": "Par only; the hole pages could not be read in full"
+   }
+  },
+  {
+   "id": "nsw-mollymook-hilltop",
+   "name": "Mollymook Golf Club \u2013 Hilltop",
+   "town": "Mollymook",
+   "state": "NSW",
+   "region": "South Coast",
+   "holes": 18,
+   "type": "Private",
+   "summary": [
+    {
+     "tee": "Championship",
+     "par": null,
+     "metres": 6225
+    }
+   ],
+   "source": {
+    "name": "Mollymook Golf Club website",
+    "url": "https://www.mollymookgolf.com.au/hilltop-golf",
+    "retrieved": "2026-12-19",
+    "note": "Length from the championship tees only"
+   }
+  },
+  {
+   "id": "nsw-mollymook-beachside",
+   "name": "Mollymook Golf Club \u2013 Beachside",
+   "town": "Mollymook",
+   "state": "NSW",
+   "region": "South Coast",
+   "holes": 9,
+   "type": "Nine-hole",
+   "summary": [
+    {
+     "tee": "Men's",
+     "par": 27,
+     "metres": 1200
+    }
+   ],
+   "source": {
+    "name": "Mollymook Golf Club website",
+    "url": "https://www.mollymookgolf.com.au/beachside-golf",
+    "retrieved": "2026-12-19",
+    "note": "Course totals only"
+   }
+  },
+  {
+   "id": "nsw-gibraltar-golf-course",
+   "name": "Gibraltar Golf Course",
+   "town": "Bowral",
+   "state": "NSW",
+   "region": "Southern Highlands",
+   "holes": 18,
+   "type": "Resort",
+   "source": {
+    "name": "The Gibraltar Bowral website",
+    "url": "https://thegibraltarbowral.com.au/golf-course",
+    "retrieved": "2026-12-19",
+    "note": "Confirms an 18-hole course; no scorecard figures published"
+   }
+  },
+  {
+   "id": "nsw-wollongong-gc",
+   "name": "Wollongong Golf Club",
+   "town": "Wollongong",
+   "state": "NSW",
+   "region": "Illawarra",
+   "holes": 18,
+   "type": "Private",
+   "source": {
+    "name": "Wollongong Golf Club course map",
+    "url": "https://www.wollongonggolfclub.com.au/wp-content/uploads/2025/11/Golf_Course_Map_A4_V1.pdf",
+    "retrieved": "2026-12-19",
+    "note": "Confirms an 18-hole course; no scorecard figures in the map"
+   }
+  },
+  {
+   "id": "nsw-highlands-gc",
+   "name": "Highlands Golf Club",
+   "town": "Mittagong",
+   "state": "NSW",
+   "region": "Southern Highlands",
+   "holes": 18,
+   "type": "Private",
+   "source": {
+    "name": "Golf NSW club listing",
+    "url": "https://www.golfnsw.org.au/golf-clubs/highlands-golf-club",
+    "retrieved": "2026-12-19",
+    "note": "Scorecard figures not verified"
+   }
+  },
+  {
+   "id": "nsw-bowral-gc",
+   "name": "Bowral Golf Club",
+   "town": "Bowral",
+   "state": "NSW",
+   "region": "Southern Highlands",
+   "holes": 18,
+   "type": "Private",
+   "source": {
+    "name": "Golf NSW club listing",
+    "url": "https://www.golfnsw.org.au/golf-clubs/bowral-golf-club",
+    "retrieved": "2026-12-19",
+    "note": "Scorecard figures not verified"
+   }
+  }
+ ]
+}

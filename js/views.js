@@ -97,7 +97,8 @@ function courseListHtml() {
       + (list.length ? `<div class="sec-h"><h2>All your courses</h2><span class="tiny muted">${list.length}</span></div><div class="rlist">${list.map(item).join('')}</div>` : '');
   } else if (list.length) mine = `<div class="sec-h"><h2>Your courses</h2></div><div class="rlist">${list.map(item).join('')}</div>`;
   const empty = !courses().length && !q && !ui.state ? `<div class="card empty"><h3>Your course library is empty</h3><p class="small" style="margin-bottom:14px">Search the Australian directory above, or add a course from its club scorecard. Saved courses are shared by both of you.</p><button class="btn pri" data-act="addCourse">Add a course yourself</button></div>` : '';
-  const none = (q || ui.state) && !list.length ? `<div class="card empty"><h3>Not in your courses${q ? ' yet' : ''}</h3><div class="row" style="justify-content:center"><button class="btn pri" data-act="addCourse">Add ${q ? '“' + esc(ui.q.trim()) + '”' : 'a course'}</button>
+  const dirHit = Dir.list && (q || ui.state) && Dir.search(ui.q, ui.state).total;
+  const none = (q || ui.state) && !list.length && !dirHit ? `<div class="card empty"><h3>Not in your courses${q ? ' yet' : ''}</h3><div class="row" style="justify-content:center"><button class="btn pri" data-act="addCourse">Add ${q ? '“' + esc(ui.q.trim()) + '”' : 'a course'}</button>
       ${q ? `<a class="btn" href="https://www.google.com/search?q=${encodeURIComponent(ui.q.trim() + ' golf club scorecard')}" target="_blank" rel="noopener">Find its scorecard</a>` : ''}</div></div>` : '';
   return mine + empty + none + dirSection(ui.q, ui.state, 'openDir');
 }
@@ -143,7 +144,8 @@ V.dirCourse = () => {
       <div class="stats"><div class="stat"><div class="k">Par</div><div class="v">${teePar(t)}</div></div><div class="stat"><div class="k">Distance</div><div class="v">${teeMetres(t) ? teeMetres(t).toLocaleString('en-AU') : '–'}</div><div class="s">metres</div></div>
       <div class="stat"><div class="k">Course rating</div><div class="v">${t.cr ?? '–'}</div></div><div class="stat"><div class="k">Slope rating</div><div class="v">${t.slope ?? '–'}</div></div></div>
       <div class="card">${scorecardTables({ holeInfo: t.holes.map((h, i) => ({ n: i + 1, par: +h.par, m: h.m, si: h.si })), holes: {}, mode: 'team' }, { key: false })}</div>`
-    : `<div class="card"><p class="small">We haven't verified this course's hole-by-hole scorecard, so no pars, distances or ratings are shown. Add them from the club's scorecard and they'll be saved for both of you.</p></div>`}
+    : `<div class="card stack-v">${d.summary ? `<div class="stats">${d.summary.map(x => statCard(esc(x.tee) + ' tees', x.par ? 'Par ' + x.par : '–', x.metres ? x.metres.toLocaleString('en-AU') + ' metres' : 'length not published')).join('')}</div>` : ''}
+      <p class="small">We haven't verified this course's hole-by-hole scorecard, so no hole pars, distances or ratings are shown. Add them from the club's scorecard and they'll be saved for both of you.</p></div>`}
     ${d.source ? `<p class="tiny muted">Source: ${d.source.url && /^https:\/\//.test(d.source.url) ? `<a href="${esc(d.source.url)}" target="_blank" rel="noopener">${esc(d.source.name)}</a>` : esc(d.source.name)}${d.source.retrieved ? ', checked ' + esc(d.source.retrieved) : ''}${d.source.note ? '. ' + esc(d.source.note) : ''}</p>` : ''}
     <button class="btn pri block" data-act="saveDir" data-dir="${esc(d.id)}">${d.tees ? 'Save to our courses' : 'Add hole details and save'}</button>
   </div>`;
@@ -155,6 +157,7 @@ V.courseEdit = () => {
   return `<div class="stack-v">
     <div>${backBtn('cancelCourse', 'Cancel')}</div>
     <h1>${d.isNew ? 'Add a course' : 'Edit course'}</h1>
+    ${d.dirId && Dir.get(d.dirId) && Dir.get(d.dirId).summary ? `<p class="small" style="background:var(--gold-soft);padding:10px 12px;border-radius:12px">Official totals to check against: ${esc(dirSummary(Dir.get(d.dirId)))}.</p>` : ''}
     <div class="card stack-v">
       <label class="f">Course name<input type="text" data-bind="name" value="${esc(d.name)}" placeholder="e.g. the club's full name"></label>
       <div class="grid2"><label class="f">Suburb or town<input type="text" data-bind="location" value="${esc(d.location)}"></label>

@@ -12,7 +12,8 @@ const cors = {
 const reply = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...cors, "Content-Type": "application/json" } });
 
-const MEDIA = new Set(["image/jpeg", "image/png", "image/webp", "image/gif"]);
+type ImageType = "image/jpeg" | "image/png" | "image/webp" | "image/gif";
+const MEDIA = new Set<string>(["image/jpeg", "image/png", "image/webp", "image/gif"]);
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
@@ -24,7 +25,7 @@ Deno.serve(async (req) => {
   let body: { image?: string; mediaType?: string; hint?: string };
   try { body = await req.json(); } catch { return reply({ error: "Send JSON", code: "bad_request" }, 400); }
   const image = typeof body.image === "string" ? body.image : "";
-  const mediaType = MEDIA.has(String(body.mediaType)) ? String(body.mediaType) : "image/jpeg";
+  const mediaType = (MEDIA.has(String(body.mediaType)) ? String(body.mediaType) : "image/jpeg") as ImageType;
   const hint = typeof body.hint === "string" ? body.hint.slice(0, 4000) : "";
   if (!image || image.length > 8_000_000) return reply({ error: "Attach one photo under about 6 MB.", code: "bad_request" }, 400);
   if (!hint) return reply({ error: "Missing instructions", code: "bad_request" }, 400);
@@ -45,7 +46,8 @@ Deno.serve(async (req) => {
       }],
     });
     if (msg.stop_reason === "refusal") return reply({ error: "This photo couldn't be read. Try another photo.", code: "refused" });
-    const text = msg.content.filter((b: { type: string }) => b.type === "text").map((b: { text: string }) => b.text).join("");
+    let text = "";
+    for (const block of msg.content) if (block.type === "text") text += block.text;
     const start = text.indexOf("{"), end = text.lastIndexOf("}");
     if (start < 0 || end <= start) return reply({ error: "No scores could be read from that photo.", code: "unreadable" });
     let parsed: unknown;

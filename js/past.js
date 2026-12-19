@@ -44,7 +44,8 @@ function dirDraft(d) {
   const tees = (d.tees || []).length ? d.tees.map(t => ({ id: uid(), name: t.name || '', colour: t.colour || 'White', cr: t.cr ?? '', slope: t.slope ?? '', holes: t.holes.map(h => ({ par: h.par ?? '', m: h.m ?? '', si: h.si ?? '' })) })) : [blankTee(n)];
   return { isNew: true, id: uid(), dirId: d.id, name: d.name, location: d.town || '', state: d.state || '', holes: n, source: d.source ? d.source.name : '', tees };
 }
-const dirBadge = d => d.tees ? `<span class="badge even">Scorecard verified</span>` : `<span class="badge">Hole details needed</span>`;
+const dirSummary = d => (d.summary || []).map(x => [x.tee, x.par ? 'par ' + x.par : '', x.metres ? x.metres.toLocaleString('en-AU') + ' m' : ''].filter(Boolean).join(' ')).join(' · ');
+const dirBadge = d => d.tees ? `<span class="badge even">Scorecard verified</span>` : `<span class="badge">Hole details needed</span>${d.summary ? ` <span class="tiny">${esc(dirSummary(d))}</span>` : ''}`;
 function dirItem(d, act) {
   return `<button class="ritem" data-act="${act}" data-dir="${esc(d.id)}"><div class="main"><div class="t">${esc(d.name)}</div>
     <div class="m">${esc([d.town, d.state].filter(Boolean).join(', '))}${d.holes ? ' · ' + esc(d.holes) + ' holes' : ''}${d.type ? ' · ' + esc(d.type) : ''}</div><div class="m">${dirBadge(d)}</div></div>${icon('right', 20)}</button>`;
