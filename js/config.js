@@ -5,6 +5,6 @@
    secret key in this file.
    Leave both empty on the claude.ai copy: it uses claude.ai's own database instead. */
 window.FD_CONFIG = {
-  supabaseUrl: '',
-  supabaseAnonKey: ''
+  supabaseUrl: 'https://ypbpcjjyftvrdwktblwv.supabase.co',
+  supabaseAnonKey: 'sb_publishable_bGNJz1lVPbDOgWmEMGwneQ_yhMKQru2'
 };
